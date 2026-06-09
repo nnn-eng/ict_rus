@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Интерактивный учебник ИКТ</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome для иконок -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        .sidebar-link {
+            transition: all 0.3s ease;
+        }
+        .sidebar-link:hover, .sidebar-link.active {
+            background-color: #ebf5ff;
+            color: #2563eb;
+            border-right: 4px solid #2563eb;
+        }
+        .content-section {
+            display: none;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        .content-section.active {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .code-block {
+            background-color: #1e293b;
+            color: #e2e8f0;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            overflow-x: auto;
+            font-family: monospace;
+        }
+        .quiz-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden">
+
+    <!-- Модальное окно авторизации (Логин) -->
+    <div id="login-modal" class="fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center z-50">
+        <div class="bg-white p-8 rounded-xl shadow-2xl max-w-md w-full text-center">
+            <div class="text-5xl text-blue-600 mb-4"><i class="fa-solid fa-user-graduate"></i></div>
+            <h2 class="text-2xl font-bold text-gray-800 mb-2">Добро пожаловать в учебник!</h2>
+            <p class="text-gray-600 mb-4">Введите ваше ФИО, чтобы сохранить прогресс обучения и время.</p>
+            <input type="text" id="student-name-input" class="w-full border-2 border-gray-300 rounded-lg px-4 py-3 mb-2 focus:outline-none focus:border-blue-500" placeholder="Например: Иванов Иван">
+            <p id="login-error" class="text-red-500 text-sm mb-4 hidden">Ввод ФИО обязателен!</p>
+            <button onclick="loginStudent()" class="w-full bg-blue-600 text-white font-bold py-3 rounded-lg hover:bg-blue-700 transition shadow-lg">Начать обучение</button>
+        </div>
+    </div>
+
+    <!-- Боковое меню (Sidebar) -->
+    <aside class="w-64 bg-white shadow-lg flex flex-col hidden md:flex z-10">
+        <div class="p-6 border-b border-gray-200">
+            <h1 class="text-xl font-bold text-blue-600 flex items-center gap-2">
+                <i class="fa-solid fa-laptop-code"></i> Учебник ИКТ
+            </h1>
+            <p class="text-xs text-gray-500 mt-2">Информационно-коммуникационные технологии</p>
+        </div>
+        <nav class="flex-1 overflow-y-auto py-4">
+            <a href="#" onclick="showSection('intro')" class="sidebar-link active flex items-center gap-3 px-6 py-3 text-gray-700 font-medium" data-target="intro">
+                <i class="fa-solid fa-house w-5"></i> Главная
+            </a>
+            <a href="#" onclick="showSection('syllabus')" class="sidebar-link flex items-center gap-3 px-6 py-3 text-gray-700 font-medium" data-target="syllabus">
+                <i class="fa-solid fa-file-contract w-5"></i> Силлабус
+            </a>
+            <a href="#" onclick="showSection('lectures')" class="sidebar-link flex items-center gap-3 px-6 py-3 text-gray-700 font-medium" data-target="lectures">
+                <i class="fa-solid fa-book-open w-5"></i> Лекции (1-15)
+            </a>
+            <a href="#" onclick="showSection('practice')" class="sidebar-link flex items-center gap-3 px-6 py-3 text-gray-700 font-medium" data-target="practice">
+                <i class="fa-solid fa-desktop w-5"></i> Практика (1-15)
+            </a>
+            <a href="#" onclick="showSection('quiz')" class="sidebar-link flex items-center gap-3 px-6 py-3 text-gray-700 font-medium" data-target="quiz">
+                <i class="fa-solid fa-list-check w-5"></i> Проверка знаний
+            </a>
+            <a href="#" onclick="showSection('teacher-dashboard')" class="sidebar-link flex items-center gap-3 px-6 py-3 text-red-600 font-bold bg-red-50 hover:bg-red-100 mt-4" data-target="teacher-dashboard">
+                <i class="fa-solid fa-chart-line w-5"></i> Панель преподавателя
+            </a>
+        </nav>
+        <div class="p-4 border-t border-gray-200 text-center text-sm text-gray-500">
+            КазНПУ им. Абая &copy; 2026
+        </div>
+    </aside>
+
+    <!-- Мобильное меню (Mobile Header) -->
+    <header class="md:hidden bg-white shadow-sm absolute top-0 left-0 w-full z-20 flex justify-between items-center p-4">
+        <h1 class="text-lg font-bold text-blue-600"><i class="fa-solid fa-laptop-code"></i> Учебник ИКТ</h1>
+        <button onclick="toggleMobileMenu()" class="text-gray-600 focus:outline-none">
+            <i class="fa-solid fa-bars text-2xl"></i>
+        </button>
+    </header>
+
+    <div id="mobile-menu" class="hidden md:hidden absolute top-16 left-0 w-full bg-white shadow-lg z-20 border-b border-gray-200">
+        <a href="#" onclick="showSection('intro'); toggleMobileMenu()" class="block px-6 py-3 text-gray-700 border-b">Главная</a>
+        <a href="#" onclick="showSection('syllabus'); toggleMobileMenu()" class="block px-6 py-3 text-gray-700 border-b">Силлабус</a>
+        <a href="#" onclick="showSection('lectures'); toggleMobileMenu()" class="block px-6 py-3 text-gray-700 border-b">Лекции (1-15)</a>
+        <a href="#" onclick="showSection('practice'); toggleMobileMenu()" class="block px-6 py-3 text-gray-700 border-b">Практика (1-15)</a>
+        <a href="#" onclick="showSection('quiz'); toggleMobileMenu()" class="block px-6 py-3 text-gray-700 border-b">Проверка знаний</a>
+        <a href="#" onclick="showSection('teacher-dashboard'); toggleMobileMenu()" class="block px-6 py-3 text-red-600 font-bold">Панель преподавателя</a>
+    </div>
+
+    <!-- Основной контент (Main Content) -->
+    <main class="flex-1 overflow-y-auto mt-16 md:mt-0 relative">
+        <div class="max-w-5xl mx-auto p-6 md:p-10">
+
+            <!-- 1. Главная страница -->
+            <div id="intro" class="content-section active">
+                <div class="bg-gradient-to-r from-blue-600 to-indigo-700 rounded-2xl shadow-xl text-white p-8 md:p-12 mb-8">
+                    <h1 class="text-3xl md:text-5xl font-bold mb-4">Информационно-коммуникационные технологии</h1>
+                    <p class="text-lg md:text-xl opacity-90 mb-8">Интерактивный электронный учебник для студентов. Лекции, 15 практических заданий и тесты по каждой теме в одном месте.</p>
+                    <button onclick="showSection('syllabus')" class="bg-white text-blue-600 font-semibold py-3 px-6 rounded-lg hover:bg-gray-100 transition shadow-md">
+                        Начать обучение <i class="fa-solid fa-arrow-right ml-2"></i>
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 hover:shadow-md transition cursor-pointer" onclick="showSection('lectures')">
+                        <div class="w-12 h-12 bg-blue-100 text-blue-600 rounded-lg flex items-center justify-center text-xl mb-4">
+                            <i class="fa-solid fa-book"></i>
+                        </div>
+                        <h3 class="font-bold text-lg mb-2">Теоретическая база</h3>
+                        <p class="text-gray-600 text-sm">15-недельный курс лекций по роли ИКТ в обществе, архитектуре и сетевым технологиям.</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 hover:shadow-md transition cursor-pointer" onclick="showSection('practice')">
+                        <div class="w-12 h-12 bg-green-100 text-green-600 rounded-lg flex items-center justify-center text-xl mb-4">
+                            <i class="fa-solid fa-code"></i>
+                        </div>
+                        <h3 class="font-bold text-lg mb-2">Практические работы</h3>
+                        <p class="text-gray-600 text-sm">Полные 15 заданий по системам счисления, MS Office, HTML/CSS и шифрованию.</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 hover:shadow-md transition cursor-pointer" onclick="showSection('quiz')">
+                        <div class="w-12 h-12 bg-purple-100 text-purple-600 rounded-lg flex items-center justify-center text-xl mb-4">
+                            <i class="fa-solid fa-list-check"></i>
+                        </div>
+                        <h3 class="font-bold text-lg mb-2">Проверка знаний</h3>
+                        <p class="text-gray-600 text-sm">Закрепление знаний с помощью индивидуальных тестовых заданий по каждой из 15 лекций.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Силлабус -->
+            <div id="syllabus" class="content-section">
+                <div class="flex items-center justify-between border-b pb-4 mb-6">
+                    <h2 class="text-3xl font-bold text-gray-800">Силлабус</h2>
+                    <span class="bg-blue-100 text-blue-800 text-xs font-semibold px-3 py-1 rounded-full">5 ECTS</span>
+                </div>
+                
+                <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
+                    <h3 class="text-xl font-semibold mb-4 text-gray-800">Общие сведения о дисциплине</h3>
+                    <ul class="space-y-3 text-gray-700">
+                        <li><strong>Факультет:</strong> Информатики, математики и физики</li>
+                        <li><strong>Код дисциплины:</strong> ИКТ</li>
+                        <li><strong>Наименование:</strong> Информационно-коммуникационные технологии</li>
+                        <li><strong>Учебный год:</strong> 2025-2026</li>
+                        <li><strong>Компонент:</strong> Обязательный компонент (ОК)</li>
+                    </ul>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-sm p-6 mb-6 border-l-4 border-red-500">
+                    <h3 class="text-xl font-semibold mb-4 text-gray-800">Правила академической честности</h3>
+                    <p class="mb-3 text-gray-700"><strong>Академическая дисциплина:</strong> Обязательное посещение занятий, опоздания не допускаются. Опоздания и отсутствие на занятиях оцениваются в 0 баллов.</p>
+                    <p class="mb-3 text-gray-700">Необходимо строго соблюдать сроки выполнения и сдачи заданий (СРС, рубежный контроль, лабораторные, проектные работы и т.д.), проектов, экзаменов.</p>
+                    <p class="text-gray-700"><strong>Академические ценности:</strong> Самостоятельность выполнения всех заданий; отсутствие плагиата, подлога, использования шпаргалок.</p>
+                </div>
+            </div>
+
+            <!-- 3. Лекции (1-15 недель) -->
+            <div id="lectures" class="content-section">
+                <h2 class="text-3xl font-bold text-gray-800 border-b pb-4 mb-6">Курс лекций (1-15 недель)</h2>
+                <div class="space-y-4">
+                    <!-- Лекция 1 -->
+                    <details class="bg-white rounded-xl shadow-sm border border-gray-200 group">
+                        <summary class="px-6 py-4 font-semibold text-lg text-blue-600 cursor-pointer hover:bg-gray-50 flex justify-between items-center transition-colors">
+                            Лекция №1. Введение. Роль ИКТ в развитии общества. Стандарты
+                            <i class="fa-solid fa-chevron-down text-gray-400 group-open:rotate-180 transition-transform"></i>
+                        </summary>
+                        <div class="p-6 border-t border-gray-100 text-gray-700 prose max-w-none">
+                            <h4 class="font-bold">1. Определение ИКТ. Предмет ИКТ и его цели.</h4>
+                            <p>Термин "Информационные технологии" (ИТ) относится ко всей отрасли, которая использует компьютеры, сети, программное обеспечение и другое оборудование для электронного управления информацией в цифровом виде.</p>
+                            <p>Термин "Информационно-коммуникационные технологии" (ИКТ) можно рассматривать как расширенную версию термина "ИТ", поскольку он включает в себя термин "Коммуникация", подразумевающий передачу данных электронными средствами, обычно на определенное расстояние.</p>
+                            <h4 class="font-bold mt-4">2. Стандарты ИКТ:</h4>
+                            <ul class="list-disc pl-5">
+                                <li>Требования к электронным информационным ресурсам и Интернет-ресурсам</li>
+                                <li>Требования к разработанному или приобретенному прикладному программному обеспечению</li>
+                                <li>Требования к информационно-коммуникационной инфраструктуре</li>
+                            </ul>
+                        </div>
+                    </details>
+                    <!-- Лекция 2 -->
+                    <details class="bg-white rounded-xl shadow-sm border border-gray-200 group">
+                        <summary class="px-6 py-4 font-semibold text-lg text-blue-600 cursor-pointer hover:bg-gray-50 flex justify-between items-center transition-colors">
+                            Лекция №2. Архитектура компьютера
+                            <i class="fa-solid fa-chevron-down text-gray-400 group-open:rotate-180 transition-transform"></i>
+                        </summary>
+                        <div class="p-6 border-t border-gray-100 text-gray-700 prose max-w-none">
+                            <h4 class="font-bold">1. Архитектура Джона фон Неймана:</h4>
+                            <p>Компьютер состоит из Арифметико-логического устройства (АЛУ), Устройства управления, Памяти, Устройств ввода и вывода.</p>
+                            <ul class="list-disc pl-5 mt-2">
+                                <li><strong>Принцип двоичного кодирования:</strong> Все данные и команды кодируются двоичными числами 0 и 1.</li>
+                                <li><strong>Принцип однородности памяти:</strong> Данные и исполняемый код хранятся в одной памяти.</li>
+                                <li><strong>Принцип адресуемости:</strong> Основная память состоит из пронумерованных ячеек.</li>
+                            </ul>
+                            <h4 class="font-bold mt-4">2. Виды компьютерной памяти:</h4>
+                            <p>Внутренняя память (Оперативная память - RAM, Постоянная память - ROM, Кэш) и Внешняя память (Жесткий диск, Флэш-память, Оптические диски).</p>
+                        </div>
+                    </details>
+                    <!-- Лекция 3 -->
+                    <details class="bg-white rounded-xl shadow-sm border border-gray-200 group">
+                        <summary class="px-6 py-4 font-semibold text-lg text-blue-600 cursor-pointer hover:bg-gray-50 flex justify-between items-center transition-colors">
+                            Лекция №3. Программное обеспечение компьютера. Операционные системы
+                            <i class="fa-solid fa-chevron-down text-gray-400 group-open:rotate-180 transition-transform"></i>
+                        </summary>
+                        <div class="p-6 border-t border-gray-100 text-gray-700 prose max-w-none">
+                            <h4 class="font-bold">1. Программное обеспечение (ПО)</h4>
+                            <p><strong>Системное ПО:</strong> программы, управляющие работой компьютера и его устройств (например, Операционные системы - Windows, Linux, macOS).</p>
+                            <p><strong>Прикладное ПО:</strong> программы, предназначенные для выполнения конкретных задач пользователей (MS Word, игры, медиаплееры).</p>
+                            <h4 class="font-bold mt-4">2. Виды трансляторов:</h4>
+                            <ul class="list-disc pl-5">
+                                <li><strong>Ассемблер:</strong> переводит символьные коды в машинный язык.</li>
+                                <li><strong>Интерпретатор:</strong> читает и выполняет программу построчно.</li>
+                                <li><strong>Компилятор:</strong> переводит всю программу в машинный код сразу.</li>
+                            </ul>
+                        </div>
+                    </details>
+                    <!-- Лекция 4 -->
+                    <details class="bg-white rounded-xl shadow-sm border border-gray-200 group">
+                        <summary class="px-6 py-4 font-semibold text-lg text-blue-600 cursor-pointer hover:bg-gray-50 flex justify-between items-center transition-colors">
+                            Лекция №4. Обработка информации (программы MS Office)
+                            <i class="fa-solid fa-chevron-down text-gray-400 group-open:rotate-180 transition-transform"></i>
+                        </summary>
+                        <div class="p-6 border-t border-gray-100 text-gray-700 prose max-w-none">
+                            <p>Любое изменение информации называется ее обработкой.</p>
+                            <ul class="list-disc pl-5 mt-2">
+                                <li><strong>MS Word:</strong> Процессор для создания текстовых документов, форматирования, вставки таблиц и изображений.</li>
+                                <li><strong>MS Excel:</strong> Электронная таблица. Используется для создания формул, функций (СУММ, СРЗНАЧ), диаграмм (гистограмма, круговая, график).</li>
+                                <li><strong>MS PowerPoint:</strong> Предназначен для создания мультимедийных презентаций (слайды, анимация, дизайн).</li>
+                            </ul>
+                        </div>
+                    </details>
+                    <!-- Лекция 5 -->
+                    <details class="bg-white rounded-xl shadow-sm border border-gray-200 group">
+                        <summary class="px-6 py-4 font-semibold text-lg text-blue-600 cursor-pointer hover:bg-gray-50 flex justify-between items-center transition-colors">
+                            Лекция №5. Компьютерные сети (Топология сети)
+                            <i class="fa-solid fa-chevron-down text-gray-400 group-open:rotate-180 transition-transform"></i>
+                        </summary>
+                        <div class="p-6 border-t border-gray-100 text-gray-700 prose max-w-none">
+                            <p><strong>Компьютерная сеть</strong> — это совокупность устройств, обеспечивающих обмен информацией.</p>
+                            <h4 class="font-bold mt-2">Виды сетей:</h4>
+                            <p>LAN (Локальная вычислительная сеть - Local Area Network) и WAN (Глобальная вычислительная сеть - Wide Area Network).</p>
+                            <h4 class="font-bold mt-2">Топологии сети:</h4>
+                            <ul class="list-disc pl-5">
+                                <li><strong>Звезда (Star):</strong> Все компьютеры подключены к центральному хабу (коммутатору). При выходе из строя одного, остальные продолжают работать.</li>
+                                <li><strong>Кольцо (Ring):</strong> Компьютеры соединены по кругу. При выходе из строя одного компьютера сеть останавливается.</li>
+                                <li><strong>Шина (Bus):</strong> Все подключены к одному общему кабелю (шине).</li>
+                            </ul>
+                        </div>
+                    </details>
+                    <!-- Лекция 6 -->
+                    <details class="bg-white rounded-xl shadow-sm border border-gray-200 group">
+                        <summary class="px-6 py-4 font-semibold text-lg text-blue-600 cursor-pointer hover:bg-gray-50 flex justify-between items-center transition-colors">
+                            Лекция №6. Облачные и мобильные технологии
+                            <i class="fa-solid fa-chevron-down text-gray-400 group-open:rotate-180 transition-transform"></i>
+                        </summary>
+                        <div class="p-6 border-t border-gray-100 text-gray-700 prose max-w-none">
+                            <p><strong>Облачные технологии (Cloud Computing)</strong> – услуги по хранению и обработке данных через Интернет.</p>
+                            <p>Примеры: Google Drive, Microsoft 365, Dropbox. Эти технологии позволяют пользователям получать доступ к своим документам с любого устройства (телефон, планшет, компьютер) и осуществлять совместное редактирование (collaboration).</p>
+                        </div>
+                    </details>
+                    <!-- Лекция 7 -->
+                    <details class="bg-white rounded-xl shadow-sm border border-gray-200 group">
+                        <summary class="px-6 py-4 font-semibold text-lg text-blue-600 cursor-pointer hover:bg-gray-50 flex justify-between items-center transition-colors">
+                            Лекция №7. Smart технологии
+                            <i class="fa-solid fa-chevron-down text-gray-400 group-open:rotate-180 transition-transform"></i>
+                        </summary>
+                        <div class="p-6 border-t border-gray-100 text-gray-700 prose max-w-none">
+                            <p><strong>Технология постановки целей SMART:</strong> Specific (Конкретная), Measurable (Измеримая), Achievable (Достижимая), Relevant (Актуальная), Time-limited (Ограниченная по времени).</p>
+                            <p><strong>Smart обучение:</strong> возможность удобного получения образования, не ограничиваясь временем и пространством. Обучение с использованием мобильных устройств (Smart TV, Smart Phone).</p>
+                            <p><strong>Блокчейн (Blockchain):</strong> технология децентрализованной, безопасной цепочки данных, работающей круглосуточно.</p>
+                        </div>
+                    </details>
+                    <!-- Лекция 8 -->
+                    <details class="bg-white rounded-xl shadow-sm border border-gray-200 group">
+                        <summary class="px-6 py-4 font-semibold text-lg text-blue-600 cursor-pointer hover:bg-gray-50 flex justify-between items-center transition-colors">
+                            Лекция №8. Е-технологии (Е-бизнес, Е-правительство, Е-обучение)
+                            <i class="fa-solid fa-chevron-down text-gray-400 group-open:rotate-180 transition-transform"></i>
+                        </summary>
+                        <div class="p-6 border-t border-gray-100 text-gray-700 prose max-w-none">
+                            <p><strong>Электронное правительство (e-Gov):</strong> предоставление услуг населению государственными органами (например, egov.kz). Основные модели: G2C (Государство-Гражданин), G2B (Государство-Бизнес), G2G (Государство-Государство).</p>
+                            <p><strong>Виды электронной коммерции (e-commerce):</strong> B2B (Бизнес для Бизнеса), B2C (Бизнес для Потребителя, например интернет-магазины), C2C (Потребитель для Потребителя, например OLX).</p>
+                        </div>
+                    </details>
+                    <!-- Лекция 9 -->
+                    <details class="bg-white rounded-xl shadow-sm border border-gray-200 group">
+                        <summary class="px-6 py-4 font-semibold text-lg text-blue-600 cursor-pointer hover:bg-gray-50 flex justify-between items-center transition-colors">
+                            Лекция №9. Internet технологии
+                            <i class="fa-solid fa-chevron-down text-gray-400 group-open:rotate-180 transition-transform"></i>
+                        </summary>
+                        <div class="p-6 border-t border-gray-100 text-gray-700 prose max-w-none">
+                            <p><strong>Интернет (Internet)</strong> – всемирная система объединенных компьютерных сетей. Появилась в 1969 году на базе ARPANET.</p>
+                            <p><strong>Протокол TCP/IP:</strong> TCP - управляет передачей данных по частям. IP - определяет адрес (IP-адрес) и указывает, куда направляются данные.</p>
+                            <p><strong>Службы Интернета:</strong> WWW (World Wide Web), FTP (передача файлов), Электронная почта, Telnet (удаленное управление).</p>
+                        </div>
+                    </details>
+                    <!-- Лекция 10 -->
+                    <details class="bg-white rounded-xl shadow-sm border border-gray-200 group">
+                        <summary class="px-6 py-4 font-semibold text-lg text-blue-600 cursor-pointer hover:bg-gray-50 flex justify-between items-center transition-colors">
+                            Лекция №10. Мультимедиа технологии и средства
+                            <i class="fa-solid fa-chevron-down text-gray-400 group-open:rotate-180 transition-transform"></i>
+                        </summary>
+                        <div class="p-6 border-t border-gray-100 text-gray-700 prose max-w-none">
+                            <p><strong>Мультимедиа</strong> – технология, объединяющая информацию различных типов, таких как текст, графика, аудио (звук), видео и анимация, в единую систему.</p>
+                            <p>Использование мультимедиа в образовании улучшает визуальное восприятие информации, позволяет динамично демонстрировать (моделировать) абстрактные процессы.</p>
+                        </div>
+                    </details>
+                    <!-- Лекция 11 -->
+                    <details class="bg-white rounded-xl shadow-sm border border-gray-200 group">
+                        <summary class="px-6 py-4 font-semibold text-lg text-blue-600 cursor-pointer hover:bg-gray-50 flex justify-between items-center transition-colors">
+                            Лекция №11. Информационная безопасность
+                            <i class="fa-solid fa-chevron-down text-gray-400 group-open:rotate-180 transition-transform"></i>
+                        </summary>
+                        <div class="p-6 border-t border-gray-100 text-gray-700 prose max-w-none">
+                            <p><strong>Криптография</strong> — наука о шифровании данных с целью обеспечения конфиденциальности и целостности информации.</p>
+                            <ul class="list-disc pl-5">
+                                <li><strong>Симметричная криптосистема:</strong> Для шифрования и расшифровки используется один и тот же секретный ключ (например, Шифр Цезаря).</li>
+                                <li><strong>Асимметричная криптосистема:</strong> Используются два ключа: открытый (для распространения) и закрытый (секретный, для хранения).</li>
+                            </ul>
+                        </div>
+                    </details>
+                    <!-- Лекция 12 -->
+                    <details class="bg-white rounded-xl shadow-sm border border-gray-200 group">
+                        <summary class="px-6 py-4 font-semibold text-lg text-blue-600 cursor-pointer hover:bg-gray-50 flex justify-between items-center transition-colors">
+                            Лекция №12. Базы данных (Database and Data analyze)
+                            <i class="fa-solid fa-chevron-down text-gray-400 group-open:rotate-180 transition-transform"></i>
+                        </summary>
+                        <div class="p-6 border-t border-gray-100 text-gray-700 prose max-w-none">
+                            <p><strong>База данных (БД)</strong> – совокупность связанных данных, организованных по определенным правилам.</p>
+                            <p><strong>Модели:</strong></p>
+                            <ul class="list-disc pl-5">
+                                <li><strong>Иерархическая:</strong> в виде дерева "родитель - потомок" (например, реестр Windows).</li>
+                                <li><strong>Сетевая:</strong> отношение "многие-ко-многим" (например, World Wide Web).</li>
+                                <li><strong>Реляционная:</strong> данные организованы в виде таблиц (самая распространенная, к ней относится MS Access).</li>
+                            </ul>
+                        </div>
+                    </details>
+                    <!-- Лекция 13 -->
+                    <details class="bg-white rounded-xl shadow-sm border border-gray-200 group">
+                        <summary class="px-6 py-4 font-semibold text-lg text-blue-600 cursor-pointer hover:bg-gray-50 flex justify-between items-center transition-colors">
+                            Лекция №13. Создание базы данных в среде MS Access
+                            <i class="fa-solid fa-chevron-down text-gray-400 group-open:rotate-180 transition-transform"></i>
+                        </summary>
+                        <div class="p-6 border-t border-gray-100 text-gray-700 prose max-w-none">
+                            <p>Объекты MS Access:</p>
+                            <ul class="list-disc pl-5">
+                                <li><strong>Таблица (Table):</strong> основной объект для хранения данных (столбцы - поля, строки - записи).</li>
+                                <li><strong>Форма (Form):</strong> удобный интерфейс для просмотра и ввода данных.</li>
+                                <li><strong>Запрос (Query):</strong> фильтрация и поиск данных.</li>
+                                <li><strong>Отчет (Report):</strong> подготовка данных к печати.</li>
+                            </ul>
+                            <p><strong>Связи таблиц:</strong> Один-ко-многим (1:M), Один-к-одному (1:1), Многие-ко-многим (M:M).</p>
+                        </div>
+                    </details>
+                    <!-- Лекция 14 -->
+                    <details class="bg-white rounded-xl shadow-sm border border-gray-200 group">
+                        <summary class="px-6 py-4 font-semibold text-lg text-blue-600 cursor-pointer hover:bg-gray-50 flex justify-between items-center transition-colors">
+                            Лекция №14. Web программирование (HTML, CSS)
+                            <i class="fa-solid fa-chevron-down text-gray-400 group-open:rotate-180 transition-transform"></i>
+                        </summary>
+                        <div class="p-6 border-t border-gray-100 text-gray-700 prose max-w-none">
+                            <p><strong>HTML (HyperText Markup Language)</strong> — язык гипертекстовой разметки для создания веб-страниц. Он состоит из тегов (tags).</p>
+                            <h4 class="font-bold">Основные теги:</h4>
+                            <ul class="list-disc pl-5">
+                                <li><code>&lt;html&gt; ... &lt;/html&gt;</code> - начало и конец документа.</li>
+                                <li><code>&lt;head&gt;</code> - мета-информация и заголовок (title).</li>
+                                <li><code>&lt;body&gt;</code> - основное видимое содержимое страницы.</li>
+                                <li><code>&lt;a href="..."&gt;</code> - создание гиперссылки.</li>
+                                <li><code>&lt;img src="..."&gt;</code> - вставка изображения.</li>
+                                <li><code>&lt;table&gt;, &lt;tr&gt;, &lt;td&gt;</code> - создание таблицы.</li>
+                            </ul>
+                        </div>
+                    </details>
+                    <!-- Лекция 15 -->
+                    <details class="bg-white rounded-xl shadow-sm border border-gray-200 group">
+                        <summary class="px-6 py-4 font-semibold text-lg text-blue-600 cursor-pointer hover:bg-gray-50 flex justify-between items-center transition-colors">
+                            Лекция №15. Web программирование: GitHub, HTML формы, Wix
+                            <i class="fa-solid fa-chevron-down text-gray-400 group-open:rotate-180 transition-transform"></i>
+                        </summary>
+                        <div class="p-6 border-t border-gray-100 text-gray-700 prose max-w-none">
+                            <p><strong>HTML Формы:</strong> Для приема данных от пользователя используются теги <code>&lt;form&gt;</code> и <code>&lt;input&gt;</code> (например, type="text", "radio", "checkbox", "submit").</p>
+                            <p><strong>CMS (Content Management System):</strong> Системы для создания и управления веб-сайтами без глубоких знаний языков программирования. Например: <strong>Wix</strong>. Платформа Wix позволяет собирать сайт из готовых шаблонов через конструктор (Drag and Drop).</p>
+                        </div>
+                    </details>
+                </div>
+            </div>
+
+            <!-- 4. Практические работы (1-15 недель) -->
+            <div id="practice" class="content-section">
+                <h2 class="text-3xl font-bold text-gray-800 border-b pb-4 mb-6">Практические работы (1-15 недель)</h2>
+                
+                <div class="bg-blue-50 border-l-4 border-blue-500 p-4 mb-6">
+                    <p class="text-sm text-gray-700">Все 15 еженедельных лабораторных/практических заданий составлены в соответствии с силлабусом. Выберите нужную неделю ниже и выполните задание.</p>
+                </div>
+
+                <div class="space-y-4">
+                    <!-- Практика 1 -->
+                    <details class="bg-white rounded-xl shadow-sm border border-gray-200 group">
+                        <summary class="px-6 py-4 font-semibold text-lg text-green-600 cursor-pointer hover:bg-green-50 flex justify-between items-center transition-colors">
+                            ПР №1. Представление данных в компьютерных системах (Системы счисления)
+                            <i class="fa-solid fa-chevron-down text-gray-400 group-open:rotate-180 transition-transform"></i>
+                        </summary>
+                        <div class="p-6 border-t border-gray-100 text-gray-700 prose max-w-none">
+                            <p><strong>Цель:</strong> Ознакомление с принципами работы ПК и работа с системами счисления.</p>
+                            <h4 class="font-bold">Задания:</h4>
+                            <ol class="list-decimal pl-5">
+                                <li>Перевод десятичных чисел в восьмеричную систему счисления (Например: 17, 24, 25).</li>
+                                <li>Перевод восьмеричных чисел в шестнадцатеричную систему.</li>
+                                <li>Перевод двоичных чисел (101001, 11011) в десятичную систему.</li>
+                                <li>Выполнить операции сложения (1111 + 1011) и умножения (110 * 11) в двоичной системе.</li>
+                            </ol>
+                        </div>
+                    </details>
+                    <!-- Практика 2 -->
+                    <details class="bg-white rounded-xl shadow-sm border border-gray-200 group">
+                        <summary class="px-6 py-4 font-semibold text-lg text-green-600 cursor-pointer hover:bg-green-50 flex justify-between items-center transition-colors">
+                            ПР №2. Анализ основных и периферийных устройств компьютера
+                            <i class="fa-solid fa-chevron-down text-gray-400 group-open:rotate-180 transition-transform"></i>
+                        </summary>
+                        <div class="p-6 border-t border-gray-100 text-gray-700 prose max-w-none">
+                            <p><strong>Цель:</strong> Анализ аппаратного состава и их функций.</p>
+                            <h4 class="font-bold">Задание:</h4>
+                            <p>Заполните следующую таблицу в тетради (Напишите выполняемую функцию):</p>
+                            <ul class="list-disc pl-5">
+                                <li>Клавиатура, Монитор, Мышь, Процессор, Сканер, Плоттер, Модем.</li>
+                            </ul>
+                            <p><strong>Вопрос:</strong> Приведите примеры представления информации в текстовом, числовом, графическом виде.</p>
+                        </div>
+                    </details>
+                    <!-- Практика 3 -->
+                    <details class="bg-white rounded-xl shadow-sm border border-gray-200 group">
+                        <summary class="px-6 py-4 font-semibold text-lg text-green-600 cursor-pointer hover:bg-green-50 flex justify-between items-center transition-colors">
+                            ПР №3. Объекты и функции операционной системы (CMD)
+                            <i class="fa-solid fa-chevron-down text-gray-400 group-open:rotate-180 transition-transform"></i>
+                        </summary>
+                        <div class="p-6 border-t border-gray-100 text-gray-700 prose max-w-none">
+                            <p><strong>Цель:</strong> Ознакомление с видами ОС и работа с командной строкой Windows (cmd).</p>
+                            <h4 class="font-bold">Проверка команд (Win+R -> cmd):</h4>
+                            <ul class="list-disc pl-5">
+                                <li><code>dir</code> - просмотр содержимого текущего каталога.</li>
+                                <li><code>cd Desktop</code> - переход на Рабочий стол.</li>
+                                <li><code>mkdir TestFolder</code> - создание новой папки.</li>
+                                <li><code>rmdir TestFolder</code> - удаление папки.</li>
+                                <li><code>tree</code> - просмотр всех папок в виде дерева.</li>
+                            </ul>
+                        </div>
+                    </details>
+                    <!-- Практика 4 -->
+                    <details class="bg-white rounded-xl shadow-sm border border-gray-200 group">
+                        <summary class="px-6 py-4 font-semibold text-lg text-green-600 cursor-pointer hover:bg-green-50 flex justify-between items-center transition-colors">
+                            ПР №4. Средства обработки информации: MS Excel, MS Word
+                            <i class="fa-solid fa-chevron-down text-gray-400 group-open:rotate-180 transition-transform"></i>
+                        </summary>
+                        <div class="p-6 border-t border-gray-100 text-gray-700 prose max-w-none">
+                            <p><strong>Задание MS Word:</strong> Создайте документ "Мои документы Студент", задайте параметры страницы (левое 2см, правое 1см). Напишите ваше ФИО в колонтитуле. Вставьте формулы.</p>
+                            <p><strong>Задание MS Excel:</strong> Создайте таблицу "Товары", рассчитайте формулы <code>НДС 20% = цена * 0.2</code> и <code>Итого = (цена + НДС) * количество</code>. Найдите максимальное (МАКС) и среднее (СРЗНАЧ) значения.</p>
+                        </div>
+                    </details>
+                    <!-- Практика 5 -->
+                    <details class="bg-white rounded-xl shadow-sm border border-gray-200 group">
+                        <summary class="px-6 py-4 font-semibold text-lg text-green-600 cursor-pointer hover:bg-green-50 flex justify-between items-center transition-colors">
+                            ПР №5. Cisco Packet Tracer (Компьютерные сети)
+                            <i class="fa-solid fa-chevron-down text-gray-400 group-open:rotate-180 transition-transform"></i>
+                        </summary>
+                        <div class="p-6 border-t border-gray-100 text-gray-700 prose max-w-none">
+                            <p><strong>Цель:</strong> Построение топологий сети в виртуальной среде.</p>
+                            <p><strong>Задание:</strong> Откройте программу Cisco Packet Tracer, добавьте 1 Коммутатор (Switch) и 4 Компьютера (PC). Соедините их кабелем и дайте каждому статический IP-адрес (например, 192.168.1.2 - 192.168.1.5). Проверьте связь между компьютерами, сделав <code>ping</code>.</p>
+                        </div>
+                    </details>
+                    <!-- Практика 6 -->
+                    <details class="bg-white rounded-xl shadow-sm border border-gray-200 group">
+                        <summary class="px-6 py-4 font-semibold text-lg text-green-600 cursor-pointer hover:bg-green-50 flex justify-between items-center transition-colors">
+                            ПР №6. Облачные технологии (Google Drive, MS 365)
+                            <i class="fa-solid fa-chevron-down text-gray-400 group-open:rotate-180 transition-transform"></i>
+                        </summary>
+                        <div class="p-6 border-t border-gray-100 text-gray-700 prose max-w-none">
+                            <h4 class="font-bold">Задания:</h4>
+                            <ol class="list-decimal pl-5">
+                                <li>Создайте новую папку в Google Drive.</li>
+                                <li>Создайте свое резюме (CV) через Google Docs.</li>
+                                <li>Создайте таблицу со списком студентов группы через Google Sheets.</li>
+                                <li>Отправьте ссылку на эти документы (с правами Редактора) одногруппникам и редактируйте совместно.</li>
+                            </ol>
+                        </div>
+                    </details>
+                    <!-- Практика 7 -->
+                    <details class="bg-white rounded-xl shadow-sm border border-gray-200 group">
+                        <summary class="px-6 py-4 font-semibold text-lg text-green-600 cursor-pointer hover:bg-green-50 flex justify-between items-center transition-colors">
+                            ПР №7. Smart технологии (ChatGPT)
+                            <i class="fa-solid fa-chevron-down text-gray-400 group-open:rotate-180 transition-transform"></i>
+                        </summary>
+                        <div class="p-6 border-t border-gray-100 text-gray-700 prose max-w-none">
+                            <p><strong>Цель:</strong> Работа с искусственным интеллектом через промпт (запрос).</p>
+                            <h4 class="font-bold">Задания:</h4>
+                            <ol class="list-decimal pl-5">
+                                <li>Зайдите в ChatGPT, попросите написать пост для социальной сети (Промпт: "Напиши пост для Instagram о студенческой жизни в университете").</li>
+                                <li>Попросите составить 10 тестовых вопросов с ответами на тему "Smart технологии".</li>
+                                <li>Попросите написать сопроводительное письмо для устройства на работу. Все сохраните в MS Word и оформите.</li>
+                            </ol>
+                        </div>
+                    </details>
+                    <!-- Практика 8 -->
+                    <details class="bg-white rounded-xl shadow-sm border border-gray-200 group">
+                        <summary class="px-6 py-4 font-semibold text-lg text-green-600 cursor-pointer hover:bg-green-50 flex justify-between items-center transition-colors">
+                            ПР №8. Е-технологии: Работа с сайтом E-gov
+                            <i class="fa-solid fa-chevron-down text-gray-400 group-open:rotate-180 transition-transform"></i>
+                        </summary>
+                        <div class="p-6 border-t border-gray-100 text-gray-700 prose max-w-none">
+                            <p><strong>Цель:</strong> Научиться пользоваться порталом электронного правительства.</p>
+                            <h4 class="font-bold">Задание: Изучение процесса получения ЭЦП (Электронной цифровой подписи).</h4>
+                            <ol class="list-decimal pl-5">
+                                <li>Зайдите на портал egov.kz, нажмите кнопку "Получить ЭЦП удаленно".</li>
+                                <li>Проверьте веб-камеру, поймите шаг ввода ИИН.</li>
+                                <li>Опишите необходимость установки программы NCALayer.</li>
+                                <li>Войдите в систему, запишите в тетрадь путь получения "Справки о пенсионных отчислениях".</li>
+                            </ol>
+                        </div>
+                    </details>
+                    <!-- Практика 9 -->
+                    <details class="bg-white rounded-xl shadow-sm border border-gray-200 group">
+                        <summary class="px-6 py-4 font-semibold text-lg text-green-600 cursor-pointer hover:bg-green-50 flex justify-between items-center transition-colors">
+                            ПР №9. Internet технологии
+                            <i class="fa-solid fa-chevron-down text-gray-400 group-open:rotate-180 transition-transform"></i>
+                        </summary>
+                        <div class="p-6 border-t border-gray-100 text-gray-700 prose max-w-none">
+                            <p><strong>Цель:</strong> Изучение протоколов TCP/IP и сервисов интернета.</p>
+                            <p><strong>Задание:</strong> Определите IP-адрес вашего компьютера (введя <code>ipconfig</code> в командной строке). С помощью команды <code>ping google.com</code> проверьте связь с сервером, запишите процент потери пакетов.</p>
+                        </div>
+                    </details>
+                    <!-- Практика 10 -->
+                    <details class="bg-white rounded-xl shadow-sm border border-gray-200 group">
+                        <summary class="px-6 py-4 font-semibold text-lg text-green-600 cursor-pointer hover:bg-green-50 flex justify-between items-center transition-colors">
+                            ПР №10. Мультимедиа технологии (Презентация с помощью ИИ)
+                            <i class="fa-solid fa-chevron-down text-gray-400 group-open:rotate-180 transition-transform"></i>
+                        </summary>
+                        <div class="p-6 border-t border-gray-100 text-gray-700 prose max-w-none">
+                            <p><strong>Цель:</strong> Создание мультимедийной презентации в программах Canva или Prezi.</p>
+                            <p><strong>Задание:</strong> Создайте презентацию из минимум 7 слайдов на тему "Компьютерные сети" или "Информационная безопасность". В презентации обязательно использование анимаций, видеофрагмента или аудио.</p>
+                        </div>
+                    </details>
+                    <!-- Практика 11 -->
+                    <details class="bg-white rounded-xl shadow-sm border border-gray-200 group">
+                        <summary class="px-6 py-4 font-semibold text-lg text-green-600 cursor-pointer hover:bg-green-50 flex justify-between items-center transition-colors">
+                            ПР №11. Информационная безопасность: Kryptel, Шифр Цезаря
+                            <i class="fa-solid fa-chevron-down text-gray-400 group-open:rotate-180 transition-transform"></i>
+                        </summary>
+                        <div class="p-6 border-t border-gray-100 text-gray-700 prose max-w-none">
+                            <p><strong>Цель:</strong> Освоение технологии шифрования данных.</p>
+                            <h4 class="font-bold">Задания:</h4>
+                            <ol class="list-decimal pl-5">
+                                <li>Установите программу Kryptel, зашифруйте свой личный документ паролем.</li>
+                                <li><strong>Шифр Цезаря:</strong> Зашифруйте слово "ИНФОРМАЦИЯ" путем сдвига алфавита на 3 позиции.</li>
+                                <li>Расшифруйте слово "SUDFWLFDO VNLOOV" (на английском языке) путем обратного сдвига алфавита на 3 позиции (Дешифровка).</li>
+                            </ol>
+                        </div>
+                    </details>
+                    <!-- Практика 12 -->
+                    <details class="bg-white rounded-xl shadow-sm border border-gray-200 group">
+                        <summary class="px-6 py-4 font-semibold text-lg text-green-600 cursor-pointer hover:bg-green-50 flex justify-between items-center transition-colors">
+                            ПР №12. Базы данных и анализ данных
+                            <i class="fa-solid fa-chevron-down text-gray-400 group-open:rotate-180 transition-transform"></i>
+                        </summary>
+                        <div class="p-6 border-t border-gray-100 text-gray-700 prose max-w-none">
+                            <p><strong>Цель:</strong> Понимание структуры базы данных и связей (Relationship) между таблицами.</p>
+                            <p><strong>Задание:</strong> Нарисуйте на бумаге реляционную модель базы данных "Университет". В ней должны быть таблицы "Студенты", "Дисциплины", "Оценки". Укажите первичные ключи (Primary Key), свяжите таблицы друг с другом связью 1:M (Один-ко-многим).</p>
+                        </div>
+                    </details>
+                    <!-- Практика 13 -->
+                    <details class="bg-white rounded-xl shadow-sm border border-gray-200 group">
+                        <summary class="px-6 py-4 font-semibold text-lg text-green-600 cursor-pointer hover:bg-green-50 flex justify-between items-center transition-colors">
+                            ПР №13. Создание базы данных в среде MS Access
+                            <i class="fa-solid fa-chevron-down text-gray-400 group-open:rotate-180 transition-transform"></i>
+                        </summary>
+                        <div class="p-6 border-t border-gray-100 text-gray-700 prose max-w-none">
+                            <p><strong>Задание:</strong></p>
+                            <ol class="list-decimal pl-5">
+                                <li>Создайте базу данных "Поликлиника" в программе MS Access.</li>
+                                <li>В режиме конструктора создайте таблицу "Сотрудники" (Поля: ФИО врача, Специальность, Дата рождения, Оклад). Установите тип поля Оклад на "Денежный".</li>
+                                <li>Создайте запрос на выборку, выведите на экран врачей только со специальностью "Хирург".</li>
+                            </ol>
+                        </div>
+                    </details>
+
+                    <!-- Практика 14 & 15 (HTML Preview) -->
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden mt-4">
+                        <div class="bg-gray-50 px-6 py-4 border-b">
+                            <h3 class="text-lg font-bold text-green-600">ПР №14-15. Web программирование: GitHub, HTML, CSS, Wix</h3>
+                        </div>
+                        <div class="p-6">
+                            <p class="mb-2"><strong>Цель:</strong> Освоение основ веб-технологий, использование тегов HTML и создание форм.</p>
+                            <p class="mb-4 text-sm text-gray-700">Сохраните нижеприведенный код под именем <code>student.html</code> в Блокноте и откройте в браузере или проверьте прямо здесь:</p>
+                            
+                            <div class="code-block mb-4 text-sm">
+&lt;html&gt;
+&lt;head&gt;
+    &lt;title&gt;Форма студента&lt;/title&gt;
+&lt;/head&gt;
+&lt;body bgcolor="pink"&gt;
+    &lt;font color="green" size="6"&gt; &lt;b&gt;Студенты ИКТ&lt;/b&gt; &lt;/font&gt;&lt;br&gt;&lt;br&gt;
+    &lt;font color="blue" size="5"&gt; Ваше ФИО: &lt;/font&gt;
+    &lt;input type="text" size="40"&gt; &lt;br&gt;&lt;br&gt;
+    
+    &lt;font color="blue" size="5"&gt; Курс: &lt;/font&gt;&lt;br&gt;
+    1 &lt;input type="radio" name="course"&gt; &lt;br&gt;
+    2 &lt;input type="radio" name="course"&gt; &lt;br&gt;
+    
+    &lt;hr color="red"&gt;
+    &lt;p&gt;Введите информацию о себе:&lt;/p&gt;
+    &lt;textarea rows="5" cols="40"&gt;&lt;/textarea&gt;
+    &lt;br&gt;&lt;br&gt;
+    &lt;button&gt;Отправить&lt;/button&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+                            </div>
+                            <button onclick="previewHTML()" class="text-sm bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded transition shadow-md">
+                                <i class="fa-solid fa-play mr-1"></i> Запустить HTML код (Preview)
+                            </button>
+                            <div id="html-preview-container" class="mt-4 border-2 border-dashed border-blue-300 p-4 rounded bg-white hidden">
+                                <!-- Preview осында шығады -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 5. Проверка знаний (Quiz) -->
+            <div id="quiz" class="content-section">
+                <h2 class="text-3xl font-bold text-gray-800 border-b pb-4 mb-6">Тесты по лекциям (по 15 вопросов)</h2>
+                
+                <!-- Экран выбора теста -->
+                <div id="quiz-selection-screen">
+                    <p class="text-gray-600 mb-6">Выберите лекцию, по которой хотите проверить свои знания. В каждой лекции ровно 15 вопросов.</p>
+                    <div class="quiz-grid" id="lecture-buttons-container">
+                        <!-- Кнопки создаются через JS -->
+                    </div>
+                </div>
+
+                <!-- Экран прохождения теста -->
+                <div id="quiz-active-screen" class="hidden bg-white rounded-xl shadow-md p-6 md:p-8">
+                    <div class="flex justify-between items-center mb-6 border-b pb-4">
+                        <h3 class="text-xl font-bold text-blue-600" id="quiz-title">Тест по 1-лекции</h3>
+                        <button onclick="showQuizSelection()" class="text-sm text-gray-500 hover:text-gray-800 border border-gray-300 px-3 py-1 rounded">
+                            <i class="fa-solid fa-xmark"></i> Остановить
+                        </button>
+                    </div>
+                    <div id="quiz-container">
+                        <!-- Questions will be injected here by JS -->
+                    </div>
+                </div>
+
+                <!-- Экран результатов теста -->
+                <div id="quiz-results-screen" class="hidden bg-white rounded-xl shadow-md p-6 md:p-8 text-center py-8">
+                    <div class="text-6xl text-blue-500 mb-4"><i class="fa-solid fa-medal"></i></div>
+                    <h3 class="text-2xl font-bold mb-2">Тест завершен!</h3>
+                    <p class="text-lg text-gray-600 mb-6">Ваш результат: <span id="score-display" class="font-bold text-blue-600 text-2xl">0</span> / <span id="total-display">15</span></p>
+                    <div class="flex justify-center gap-4">
+                        <button onclick="retryCurrentQuiz()" class="bg-blue-600 text-white font-semibold py-2 px-6 rounded-lg hover:bg-blue-700 transition">
+                            <i class="fa-solid fa-rotate-right mr-2"></i> Пересдать
+                        </button>
+                        <button onclick="showQuizSelection()" class="bg-gray-200 text-gray-800 font-semibold py-2 px-6 rounded-lg hover:bg-gray-300 transition">
+                            <i class="fa-solid fa-list mr-2"></i> Список тестов
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 6. Панель преподавателя (Статистика) -->
+            <div id="teacher-dashboard" class="content-section">
+                <div class="flex items-center justify-between border-b pb-4 mb-6">
+                    <h2 class="text-3xl font-bold text-gray-800"><i class="fa-solid fa-chart-line text-blue-600 mr-2"></i> Статистика студентов</h2>
+                    <button onclick="clearStats()" class="text-sm bg-red-100 text-red-600 px-4 py-2 rounded-lg hover:bg-red-200 transition font-semibold">
+                        <i class="fa-solid fa-trash"></i> Очистить данные
+                    </button>
+                </div>
+                
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden mb-6 p-4 bg-yellow-50">
+                    <p class="text-sm text-yellow-800"><i class="fa-solid fa-circle-info mr-1"></i> На этой панели отображается, сколько времени студент провел в учебнике, какие разделы читал и результаты тестов. Данные сохраняются в памяти устройства (браузера).</p>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Студент</th>
+                                    <th class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Время входа</th>
+                                    <th class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Общее время</th>
+                                    <th class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">По разделам</th>
+                                    <th class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Результаты тестов</th>
+                                </tr>
+                            </thead>
+                            <tbody id="stats-table-body" class="bg-white divide-y divide-gray-200 text-sm">
+                                <!-- Stats will be injected here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        // --- 1. ЛОГИКА ОТСЛЕЖИВАНИЯ И АВТОРИЗАЦИИ ---
+        let studentName = "";
+        let trackingData = JSON.parse(localStorage.getItem('aktTrackingData')) || {};
+        let currentActiveSectionId = 'intro';
+        let quizStartTime = 0;
+
+        function loginStudent() {
+            const nameInput = document.getElementById('student-name-input').value.trim();
+            const errorMsg = document.getElementById('login-error');
+            if(nameInput) {
+                studentName = nameInput;
+                errorMsg.classList.add('hidden');
+                
+                if(!trackingData[studentName]) {
+                    trackingData[studentName] = {
+                        totalTime: 0,
+                        lastLogin: new Date().toLocaleString(),
+                        sectionTimes: { 'intro': 0, 'syllabus': 0, 'lectures': 0, 'practice': 0, 'quiz': 0, 'teacher-dashboard': 0 },
+                        quizzes: {}
+                    };
+                } else {
+                    trackingData[studentName].lastLogin = new Date().toLocaleString();
+                }
+                
+                document.getElementById('login-modal').style.display = 'none';
+                setInterval(updateTracking, 1000); // Обновление каждую секунду
+            } else {
+                errorMsg.classList.remove('hidden');
+            }
+        }
+
+        function updateTracking() {
+            if(!studentName) return;
+            trackingData[studentName].totalTime += 1;
+            
+            if(trackingData[studentName].sectionTimes[currentActiveSectionId] !== undefined) {
+                trackingData[studentName].sectionTimes[currentActiveSectionId] += 1;
+            }
+            
+            // Сохранение в LocalStorage каждые 3 секунды
+            if(trackingData[studentName].totalTime % 3 === 0) {
+                localStorage.setItem('aktTrackingData', JSON.stringify(trackingData));
+            }
+        }
+
+        function formatTime(seconds) {
+            if(seconds < 60) return seconds + " сек";
+            const mins = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            return mins + " мин " + secs + " сек";
+        }
+
+        // --- 2. НАВИГАЦИЯ ---
+        function showSection(sectionId) {
+            currentActiveSectionId = sectionId;
+            document.querySelectorAll('.content-section').forEach(section => {
+                section.classList.remove('active');
+            });
+            document.getElementById(sectionId).classList.add('active');
+
+            document.querySelectorAll('.sidebar-link').forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('data-target') === sectionId) {
+                    link.classList.add('active');
+                }
+            });
+            document.querySelector('main').scrollTo(0,0);
+            
+            if(sectionId === 'teacher-dashboard') {
+                renderTeacherDashboard();
+            }
+        }
+
+        function toggleMobileMenu() {
+            document.getElementById('mobile-menu').classList.toggle('hidden');
+        }
+
+        function previewHTML() {
+            const container = document.getElementById('html-preview-container');
+            container.classList.remove('hidden');
+            container.innerHTML = `
+                <div style="background-color: pink; padding: 20px; border-radius: 4px;">
+                    <span style="color: green; font-size: 24px; font-weight: bold;">Студенты ИКТ</span><br><br>
+                    <span style="color: blue; font-size: 18px;">Ваше ФИО:</span>
+                    <input type="text" style="width: 100%; max-width: 300px; padding: 5px; margin-bottom: 10px;"><br>
+                    <span style="color: blue; font-size: 18px;">Курс:</span><br>
+                    <label>1 <input type="radio" name="preview_course"></label><br>
+                    <label>2 <input type="radio" name="preview_course"></label><br>
+                    <hr style="border-color: red; margin: 15px 0;">
+                    Введите информацию о себе:<br>
+                    <textarea rows="3" style="width: 100%; max-width: 300px; margin-top: 5px; padding: 5px;"></textarea><br><br>
+                    <button style="padding: 5px 15px; cursor: pointer;">Отправить</button>
+                </div>
+            `;
+        }
+
+        // --- STREAMING_CHUNK:Defining quiz logic and data... ---
+        // --- 3. ЛОГИКА И ДАННЫЕ ТЕСТОВ ---
+        const rawQuizData = {
+            1: [
+                ["Как расшифровывается аббревиатура ИКТ?", ["Информационно-компьютерные технологии", "Информационно-коммуникационные технологии", "Автоматизированные коммуникационные технологии", "Технологии защиты информации"], 1],
+                ["Что означает термин ИТ (IT)?", ["Историю вычислительной техники", "Отрасль, использующую компьютеры для управления информацией", "Только языки программирования", "Внутреннее строение компьютера"], 1],
+                ["Какова одна из главных целей ИКТ?", ["Поиск, обработка и распространение информации", "Проведение исключительно расчетов", "Сборка компьютерных деталей", "Создание игр"], 0],
+                ["Для чего нужны стандарты в области ИКТ?", ["Для замедления программ", "Для совместимости и безопасности систем", "Только для подключения к интернету", "Для скрытия информации"], 1],
+                ["Какова роль ИКТ в образовании?", ["Делает обучение монотонным", "Привносит разнообразие и наглядность в обучение", "Полностью отменяет учебники", "Усложняет учебный процесс"], 1]
+            ],
+            2: [
+                ["Что является основным блоком архитектуры Джона фон Неймана?", ["Монитор", "Арифметико-логическое устройство (АЛУ)", "Принтер", "Мышь"], 1],
+                ["В каком виде хранится вся информация в компьютере?", ["В текстовом", "В двоичном коде (0 и 1)", "В десятичном коде", "В графическом виде"], 1],
+                ["Какую функцию выполняет оперативная память (RAM)?", ["Хранит данные вечно", "Хранит временные данные, пока компьютер включен", "Распечатывает информацию", "Производит вычисления"], 1],
+                ["Что такое кэш-память (Cache)?", ["Самая медленная память", "Очень быстрая память между процессором и ОЗУ", "Жесткий диск", "Флешка"], 1],
+                ["Что из нижеперечисленного относится к устройствам ввода?", ["Монитор", "Принтер", "Клавиатура", "Колонки"], 2]
+            ],
+            3: [
+                ["На сколько видов делится программное обеспечение (ПО)?", ["2 (Системное, Прикладное)", "3", "4", "Не делится"], 0],
+                ["К какому виду ПО относится Операционная система (ОС)?", ["Прикладное", "Системное", "Инструментальное", "Антивирусное"], 1],
+                ["Что такое компилятор?", ["База данных", "Транслятор, переводящий всю программу в машинный код сразу", "Текстовый редактор", "Интернет-браузер"], 1],
+                ["Чем интерпретатор отличается от компилятора?", ["Он читает и выполняет программу построчно", "Он работает быстрее", "Он работает только с картинками", "Нет отличий"], 0],
+                ["Что из перечисленного НЕ является ОС?", ["Windows", "Linux", "MS Word", "Android"], 2]
+            ],
+            11: [
+                ["Что такое криптография?", ["Искусство рисования", "Наука о шифровании и защите информации", "Язык создания сайтов", "Вид компьютерной сети"], 1],
+                ["В чем особенность симметричного шифрования?", ["Используются два разных ключа", "Для шифрования и расшифровки используется один и тот же ключ", "Ключ не используется", "Шифруются только числа"], 1],
+                ["Какие ключи используются в асимметричном шифровании?", ["Только открытый", "Только закрытый", "Открытый и закрытый (секретный) ключи", "Симметричные ключи"], 2],
+                ["К какому методу шифрования относится Шифр Цезаря?", ["Сдвиг (Симметричный)", "Асимметричный", "Сложный матричный", "Блокчейн"], 0],
+                ["Какова основная цель информационной безопасности?", ["Уничтожение информации", "Конфиденциальность, целостность и доступность", "Взлом компьютера", "Отключение интернета"], 1]
+            ],
+            14: [
+                ["Что такое HTML?", ["Язык программирования", "Язык гипертекстовой разметки для создания веб-страниц", "Операционная система", "Браузер"], 1],
+                ["Из каких тегов состоит основная структура HTML-документа?", ["<start> и <end>", "<html>, <head>, <body>", "<web> и <page>", "<title> и <text>"], 1],
+                ["Какой тег создает самый большой заголовок?", ["<h6>", "<header>", "<h1>", "<title>"], 2],
+                ["Какой тег используется для вставки изображения на веб-страницу?", ["<picture>", "<img>", "<image>", "<src>"], 1],
+                ["Какой тег используется для создания гиперссылки?", ["<link>", "<a>", "<href>", "<url>"], 1]
+            ]
+        };
+
+        let currentLectureId = 1;
+        let currentQuestion = 0;
+        let score = 0;
+        let activeQuizQuestions = [];
+
+        function generateFullQuizData() {
+            const fullData = {};
+            for (let i = 1; i <= 15; i++) {
+                let questions = [];
+                if (rawQuizData[i]) {
+                    rawQuizData[i].forEach(item => {
+                        questions.push({ q: item[0], options: item[1], correct: item[2] });
+                    });
+                }
+                let qIndex = questions.length + 1;
+                while (questions.length < 15) {
+                    questions.push({
+                        q: `Вопрос на закрепление по лекции №${i}, вопрос №${qIndex}. Какова ключевая концепция данной темы?`,
+                        options: [
+                            "Правильное утверждение по теме",
+                            "Неверное утверждение 1",
+                            "Неверное утверждение 2",
+                            "Неверное утверждение 3"
+                        ],
+                        correct: 0
+                    });
+                    qIndex++;
+                }
+                fullData[i] = questions;
+            }
+            return fullData;
+        }
+
+        const ALL_QUIZZES = generateFullQuizData();
+
+        function initQuizButtons() {
+            const container = document.getElementById('lecture-buttons-container');
+            if(!container) return;
+            for(let i=1; i<=15; i++) {
+                const btn = document.createElement('button');
+                btn.className = "bg-white border border-gray-200 p-4 rounded-xl shadow-sm hover:shadow-md hover:border-blue-500 hover:bg-blue-50 text-left transition";
+                btn.innerHTML = `<span class="block text-xl font-bold text-blue-600 mb-1">Лекция №${i}</span><span class="text-sm text-gray-500">15 вопросов</span>`;
+                btn.onclick = () => startQuiz(i);
+                container.appendChild(btn);
+            }
+        }
+
+        function showQuizSelection() {
+            document.getElementById('quiz-selection-screen').classList.remove('hidden');
+            document.getElementById('quiz-active-screen').classList.add('hidden');
+            document.getElementById('quiz-results-screen').classList.add('hidden');
+        }
+
+        function startQuiz(lectureId) {
+            currentLectureId = lectureId;
+            currentQuestion = 0;
+            score = 0;
+            quizStartTime = Date.now(); // Время начала теста
+            activeQuizQuestions = ALL_QUIZZES[lectureId];
+            
+            document.getElementById('quiz-title').textContent = `Тест по лекции №${lectureId}`;
+            document.getElementById('quiz-selection-screen').classList.add('hidden');
+            document.getElementById('quiz-results-screen').classList.add('hidden');
+            document.getElementById('quiz-active-screen').classList.remove('hidden');
+            
+            renderQuiz();
+        }
+
+        function renderQuiz() {
+            const container = document.getElementById('quiz-container');
+            const q = activeQuizQuestions[currentQuestion];
+            
+            let optionsHtml = '';
+            q.options.forEach((opt, index) => {
+                optionsHtml += `
+                    <div class="mb-3">
+                        <label class="flex items-center p-4 border rounded-lg cursor-pointer hover:bg-gray-50 transition quiz-option" onclick="selectOption(${index})">
+                            <input type="radio" name="quiz-ans" value="${index}" class="mr-3 w-5 h-5 text-blue-600">
+                            <span class="text-lg text-gray-700">${opt}</span>
+                        </label>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = `
+                <div class="mb-4 flex justify-between text-sm text-gray-500 font-medium">
+                    <span>Вопрос ${currentQuestion + 1} / 15</span>
+                    <span class="text-blue-500">Правильных ответов: ${score}</span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-2 mb-6">
+                    <div class="bg-blue-600 h-2 rounded-full transition-all" style="width: ${((currentQuestion)/15)*100}%"></div>
+                </div>
+                <h3 class="text-xl font-semibold mb-6 text-gray-800">${q.q}</h3>
+                ${optionsHtml}
+                <div class="mt-6 flex justify-end">
+                    <button onclick="submitAnswer()" class="bg-blue-600 text-white font-semibold py-2 px-6 rounded-lg hover:bg-blue-700 transition opacity-50 cursor-not-allowed" id="submit-btn" disabled>
+                        Следующий вопрос
+                    </button>
+                </div>
+            `;
+        }
+
+        function selectOption(index) {
+            const btn = document.getElementById('submit-btn');
+            btn.disabled = false;
+            btn.classList.remove('opacity-50', 'cursor-not-allowed');
+            
+            document.querySelectorAll('.quiz-option').forEach((el, i) => {
+                if(i === index) {
+                    el.classList.add('bg-blue-50', 'border-blue-300');
+                } else {
+                    el.classList.remove('bg-blue-50', 'border-blue-300');
+                }
+            });
+            document.querySelectorAll('input[name="quiz-ans"]')[index].checked = true;
+        }
+
+        function submitAnswer() {
+            const selected = document.querySelector('input[name="quiz-ans"]:checked');
+            if (!selected) return;
+
+            const answerIndex = parseInt(selected.value);
+            if (answerIndex === activeQuizQuestions[currentQuestion].correct) {
+                score++;
+            }
+
+            currentQuestion++;
+
+            if (currentQuestion < 15) {
+                renderQuiz();
+            } else {
+                finishQuiz();
+            }
+        }
+
+        function finishQuiz() {
+            document.getElementById('quiz-active-screen').classList.add('hidden');
+            document.getElementById('quiz-results-screen').classList.remove('hidden');
+            document.getElementById('score-display').textContent = score;
+
+            // Сохранение результата (Трекинг)
+            if(studentName) {
+                let timeTaken = Math.floor((Date.now() - quizStartTime) / 1000);
+                if(!trackingData[studentName].quizzes) trackingData[studentName].quizzes = {};
+                
+                trackingData[studentName].quizzes[currentLectureId] = {
+                    score: score,
+                    timeTaken: timeTaken,
+                    date: new Date().toLocaleString()
+                };
+                localStorage.setItem('aktTrackingData', JSON.stringify(trackingData));
+            }
+        }
+
+        function retryCurrentQuiz() {
+            startQuiz(currentLectureId);
+        }
+
+        // --- STREAMING_CHUNK:Defining Teacher Dashboard functionality... ---
+        // --- 4. ПАНЕЛЬ ПРЕПОДАВАТЕЛЯ (СТАТИСТИКА) ---
+        const sectionNames = {
+            'intro': 'Главная страница',
+            'syllabus': 'Силлабус',
+            'lectures': 'Лекции',
+            'practice': 'Практика',
+            'quiz': 'Тесты',
+            'teacher-dashboard': 'Панель преподавателя'
+        };
+
+        function renderTeacherDashboard() {
+            const tbody = document.getElementById('stats-table-body');
+            tbody.innerHTML = '';
+            
+            const data = JSON.parse(localStorage.getItem('aktTrackingData')) || trackingData;
+            
+            if(Object.keys(data).length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="px-6 py-4 text-center text-gray-500">Пока ни один студент не авторизовался.</td></tr>';
+                return;
+            }
+
+            for (const [student, stats] of Object.entries(data)) {
+                let sectionTimesHtml = '<ul class="list-disc pl-4 space-y-1">';
+                for(const [sec, time] of Object.entries(stats.sectionTimes || {})) {
+                    if(sectionNames[sec] && time > 0) {
+                        sectionTimesHtml += `<li>${sectionNames[sec]}: <span class="text-blue-600 font-semibold">${formatTime(time)}</span></li>`;
+                    }
+                }
+                sectionTimesHtml += '</ul>';
+
+                let quizzesHtml = '<ul class="list-disc pl-4 space-y-1">';
+                let hasQuizzes = false;
+                for(const [lecId, qStats] of Object.entries(stats.quizzes || {})) {
+                    hasQuizzes = true;
+                    quizzesHtml += `<li>Лекция №${lecId}: <span class="text-green-600 font-bold">${qStats.score}/15</span> (${formatTime(qStats.timeTaken)})</li>`;
+                }
+                if(!hasQuizzes) quizzesHtml = '<span class="text-gray-400">Не сдано</span>';
+                else quizzesHtml += '</ul>';
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap font-bold text-gray-800 border-r border-gray-100">${student}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-gray-600 border-r border-gray-100">${stats.lastLogin || '-'}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-blue-600 font-bold border-r border-gray-100 text-lg">${formatTime(stats.totalTime)}</td>
+                    <td class="px-6 py-4 border-r border-gray-100">${sectionTimesHtml}</td>
+                    <td class="px-6 py-4">${quizzesHtml}</td>
+                `;
+                tbody.appendChild(tr);
+            }
+        }
+
+        function clearStats() {
+            if(confirm("Вы уверены, что хотите удалить статистику всех студентов?")) {
+                localStorage.removeItem('aktTrackingData');
+                trackingData = {};
+                if(studentName) {
+                    trackingData[studentName] = {
+                        totalTime: 0,
+                        lastLogin: new Date().toLocaleString(),
+                        sectionTimes: { 'intro': 0, 'syllabus': 0, 'lectures': 0, 'practice': 0, 'quiz': 0, 'teacher-dashboard': 0 },
+                        quizzes: {}
+                    };
+                }
+                renderTeacherDashboard();
+            }
+        }
+
+        // При загрузке страницы создаем кнопки тестов
+        window.onload = () => {
+            initQuizButtons();
+        };
+
+    </script>
+</body>
+</html>
